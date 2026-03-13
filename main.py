@@ -3,13 +3,23 @@ import os
 
 from agents import Agent, Runner
 from agents.mcp import MCPServerStdio, MCPServerStdioParams
+from agents.mcp.server import ToolFilterStatic
 from agents.model_settings import ModelSettings
 from dotenv import load_dotenv
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
 
-PROMPT = "list brainloop confluence project"
+PROMPT = "what is the minimum length of the administrator password according to the password policy?"
+ALLOWED_TOOL_NAMES = [
+    "search",
+    "fetch",
+    "getConfluencePage",
+    "getConfluenceSpaces",
+    "getPagesInConfluenceSpace",
+    "getConfluencePageFooterComments",
+    "getConfluencePageInlineComments",
+]
 
 
 def _build_rovo_bridge(url: str) -> StdioServerParameters:
@@ -35,11 +45,13 @@ async def list_rovo_tools(server: StdioServerParameters) -> None:
             response = await session.list_tools()
             print("Available Rovo MCP tools:")
             for tool in response.tools:
-                print(f" - {tool.name}")
+                if tool.name in ALLOWED_TOOL_NAMES:
+                    print(f" - {tool.name}")
 
 
 async def run_rovo_agent(server: StdioServerParameters) -> None:
     model = os.getenv("OPENAI_MODEL", "gpt-4.1").strip()
+    tool_filter: ToolFilterStatic = {"allowed_tool_names": ALLOWED_TOOL_NAMES}
 
     async with MCPServerStdio(
         name="Atlassian Rovo MCP",
@@ -51,9 +63,10 @@ async def run_rovo_agent(server: StdioServerParameters) -> None:
         ),
         cache_tools_list=True,
         client_session_timeout_seconds=30,
+        tool_filter=tool_filter,
     ) as mcp_server:
         agent = Agent(
-            name="Brainloop Confluence Assistant",
+            name="Confluence Assistant",
             instructions=(
                 "Use the Atlassian Confluence MCP tools to answer the user's request. "
                 "Prefer Confluence-specific tools over generic search when possible. "

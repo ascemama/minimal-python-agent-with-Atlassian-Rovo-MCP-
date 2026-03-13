@@ -2,7 +2,7 @@
 
 This project runs a Python agent that uses Atlassian Rovo MCP tools to answer:
 
-`list brainloop confluence project`
+`list confluence project`
 
 ## What Actually Starts
 
@@ -93,15 +93,35 @@ On the first run, expect this:
 The script should print:
 
 1. `Available Rovo MCP tools:`
-2. A list of available Atlassian tools
+2. A filtered list of allowed Atlassian tools
 3. `Agent response:`
-4. The answer to `list brainloop confluence project`
+4. The answer to the configured prompt
+
+## Allowed Tools
+
+The agent is restricted in code to this allowlist:
+
+- `search`
+- `fetch`
+- `getConfluencePage`
+- `getConfluenceSpaces`
+- `getPagesInConfluenceSpace`
+- `getConfluencePageFooterComments`
+- `getConfluencePageInlineComments`
+
+Important details:
+
+- `listConfluenceSpaces` is not an actual tool exposed by the Atlassian MCP server in this environment.
+- The correct available tool is `getConfluenceSpaces`.
+- The correct page-listing tool name is `getPagesInConfluenceSpace`.
+
+This restriction is enforced in `main.py` with an MCP tool allowlist, so the agent cannot use the other Jira or Confluence write tools exposed by the server.
 
 ## Important Clarification
 
 You do **not** need to manually run `mcp-remote` first.
 
-This line in [main.py](C:/Users/AScemama/source/repos/test-rovo/main.py) starts it for you:
+This line in `main.py` starts it for you:
 
 ```python
 command="npx.cmd"
@@ -137,10 +157,10 @@ Node.js is not installed correctly or not available in `PATH`.
 
 ### I want to change the prompt
 
-Edit this line in [main.py](C:/Users/AScemama/source/repos/test-rovo/main.py):
+Edit this line in `main.py`:
 
 ```python
-PROMPT = "list brainloop confluence project"
+PROMPT = "your prompt here"
 ```
 
 ## Quick Start
